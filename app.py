@@ -229,48 +229,6 @@ smoking_summary = pd.DataFrame({
 
 st.dataframe(smoking_summary.round(1))
 
-st.subheader("Mortality and CHD among smokers")
-
-cols = ["CURSMOKE", "CIGPDAY", "educ", "DEATH", "PREVCHD", "AGE", "SEX"]
-df = dataset[cols].copy()
-
-# Smokers only, with known education and cigarette count
-smokers = df[df["CIGPDAY"] > 0].dropna(subset=["educ", "CIGPDAY"]).copy()
-
-# Bin cigarettes per day
-smokers["CIG_GROUP"] = pd.cut(
-    smokers["CIGPDAY"],
-    bins=[0, 10, 20, 90],
-    labels=["1-10 / day", "11-20 / day", "21+ / day"]
-)
-
-# Labels
-educ_labels = {1: "0-11 yrs", 2: "HS/GED", 3: "College", 4: "Uni"}
-smokers["EDUC_LABEL"] = pd.Categorical(
-    smokers["educ"].map(educ_labels),
-    categories=list(educ_labels.values()),
-    ordered=True
-)
-
-# Summary
-summary = (
-    smokers.groupby(["CIG_GROUP", "EDUC_LABEL"], observed=True)
-    .agg(n=("DEATH", "size"),
-         death_rate=("DEATH", "mean"),
-         chd_rate=("PREVCHD", "mean"))
-    .round(3)
-    .reset_index()
-)
-st.dataframe(summary)
-
-# Choose one of the original smoking plots
-outcome = st.selectbox("Smoking and education outcome", ["DEATH", "PREVCHD"], format_func=lambda x: {"DEATH": "Mortality", "PREVCHD": "CHD prevalence"}[x])
-g = sns.catplot(data=smokers, x="EDUC_LABEL", y=outcome, col="CIG_GROUP", kind="bar", errorbar=("ci", 95), height=4, aspect=0.9)
-g.set_axis_labels("Education", "Proportion who died" if outcome == "DEATH" else "Proportion with CHD")
-g.set_titles("{col_name}")
-g.fig.suptitle("Mortality by education among smokers" if outcome == "DEATH" else "CHD prevalence by education among smokers", y=1.05)
-st.pyplot(g.fig)
-plt.close(g.fig)
 
 st.header("Bar charts for categorical variables")
 # label for value 0 and value 1 of each categorical variable
@@ -570,7 +528,7 @@ col1, col2 = st.columns(2)
 
 with col1:
     sex = st.selectbox("Sex", ["Female", "Male"])
-    age = st.number_input("Age", min_value=0, value=50)
+    age = st.number_input("Age", min_value=0, max_value=100, value=50, step=1)
     sysbp = st.number_input("Systolic blood pressure", min_value=0.0, value=120.0)
     diabp = st.number_input("Diastolic blood pressure", min_value=0.0, value=80.0)
     cursmoke = st.selectbox("Current smoker", ["No", "Yes"])
